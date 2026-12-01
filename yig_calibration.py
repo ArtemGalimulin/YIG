@@ -11,6 +11,7 @@ class CalibratedYukawa:
     """Параметры частот: g=gamma/(2*pi), C=H_i(0)-H, M=4*pi*M_s."""
 
     def __init__(self, radius, thickness, points=1201, order=64):
+        """Подготовить интерполяцию размагничивания и квадратуру для заданного диска."""
         if radius <= 0 or thickness <= 0:
             raise ValueError("Радиус и толщина должны быть положительными.")
         self.R, self.S = radius, thickness
@@ -18,9 +19,11 @@ class CalibratedYukawa:
         half_thickness = thickness / 2
 
         def demag(r):
+            """Вычислить размагничивающий множитель I(r) в средней плоскости диска."""
             square = r*r + half_thickness**2
 
             def integrand(theta):
+                """Вычислить угловую часть подынтегрального выражения для I(r)."""
                 distance = np.sqrt((radius - r)**2
                                    + 4*radius*r*np.sin(theta/2)**2
                                    + half_thickness**2)
@@ -120,6 +123,7 @@ def fit_yukawa(model, fields, observed, orders):
     bounds = ([1.5, min_C, 200], [3.5, -1500, 4500])
 
     def residual(parameters):
+        """Вернуть ошибки частот на обучающих полях со штрафом за пропущенные корни."""
         prediction = model.frequencies(fields, orders, parameters)
         return np.nan_to_num(prediction - observed, nan=1e5).ravel()
 
