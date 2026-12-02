@@ -191,3 +191,20 @@ def branch_statistics(*blocks):
     spacings = np.concatenate([block.spacings() for block in blocks])
     widths = np.concatenate([block.widths() for block in blocks])
     return [(np.median(array), array.min(), array.max()) for array in (spacings, widths)]
+
+
+def mode_errors(prediction, observed):
+    """Посчитать MAE, RMSE и число частот, соседних интервалов и отстроек."""
+    pairs = ((prediction, observed), (np.diff(prediction), np.diff(observed)),
+             (prediction[:, 1:] - prediction[:, :1], observed[:, 1:] - observed[:, :1]))
+    result = []
+    for calculated, measured in pairs:
+        residual = calculated - measured
+        finite = residual[np.isfinite(residual)]
+        if finite.size:
+            mae = float(np.mean(np.abs(finite)))
+            rmse = float(np.sqrt(np.mean(finite**2)))
+        else:
+            mae = rmse = float('nan')
+        result.append((mae, rmse, finite.size))
+    return result
