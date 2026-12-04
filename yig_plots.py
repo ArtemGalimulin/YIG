@@ -218,3 +218,22 @@ def plot_calibrated_spectrum(peaks, orders, frequencies, residuals, train_end):
         ax.grid(alpha=0.2)
     fig.suptitle(f"Обучение до {train_end:g} Э. Прогноз при {peaks.field:g} Э")
     return fig
+
+
+def plot_fmr_relation(f_M, centers, field_labels):
+    """Показать связь f_c(f_M) для нескольких полей и её отклонение от хорды."""
+    fig, (relation, curvature) = plt.subplots(1, 2, figsize=(10.5, 3.8), layout="constrained")
+    f_M_GHz = f_M / 1000
+    fraction = (f_M - f_M[0]) / (f_M[-1] - f_M[0])
+    for field, curve in zip(field_labels, centers, strict=True):
+        line, = relation.plot(f_M_GHz, curve, label=f"{field:g} Э")
+        chord = curve[0] + (curve[-1] - curve[0]) * fraction
+        curvature.plot(f_M_GHz, curve - chord, color=line.get_color())
+    relation.set(ylabel=r"$f_c$, МГц", title="Пары параметров по первой линии")
+    relation.legend(title="Метка поля", fontsize=8)
+    curvature.axhline(0, color="0.5", lw=0.8, ls="--")
+    curvature.set(ylabel=r"$f_c$ минус прямая, МГц", title="Отклонение от прямой через концы")
+    for ax in (relation, curvature):
+        ax.set_xlabel(r"$f_M$, ГГц")
+        ax.grid(alpha=0.2)
+    return fig
