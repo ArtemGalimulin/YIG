@@ -347,6 +347,62 @@ def plot_neighbor_zooms(cases):
     return fig
 
 
+def plot_doublet_fits(records):
+    """Сравнить локальные измерения и модели с одним или двумя резонансами."""
+    fig, axes = plt.subplots(2, 3, figsize=(11.5, 5.2), layout="constrained")
+    for ax, record in zip(axes.flat, records, strict=True):
+        check = record.check
+        center = check.one.center
+        keep = abs(check.frequency - center) <= check.one.halfwindow
+        x = check.frequency[keep]
+        curve = np.linspace(x[0], x[-1], 350)
+        amplitude = 20 * np.log10(abs(check.response[keep]))
+        ax.plot(x - center, amplitude, ".", ms=2.8, color="tab:blue", label="Измерение")
+        ax.plot(curve - center, 20 * np.log10(abs(check.one.predict(curve))), "--",
+                color="0.35", lw=1.15, label="Одна линия")
+        if check.frequencies is not None:
+            ax.plot(curve - center, 20 * np.log10(abs(check.two.predict(curve))),
+                    color="tab:orange", lw=1.3, label="Две линии")
+            for f in check.frequencies:
+                ax.axvline(f - center, color="tab:orange", ls=":", lw=.95)
+            gap = np.diff(check.frequencies).item()
+            status = f"Две линии, разность {gap:.1f} МГц"
+        elif check.status == "single":
+            status = "Одной линии достаточно"
+        else:
+            status = "Форма сложная, пара неустойчива"
+        temperature = record.temperature
+        label = f"{1000 * temperature:.1f} мК" if temperature < .1 else f"{temperature:.2g} К"
+        ax.set_title(fr"$B_{record.group}$, {record.field:g} Э, {label}" + "\n" + status, fontsize=10)
+        ax.grid(alpha=.22)
+    axes[0, 0].legend(fontsize=8, loc="best")
+    fig.supxlabel("Частота относительно главного минимума группы, МГц")
+    fig.supylabel("Модуль локального отклика, дБ")
+    return fig
+
+
+def plot_doublet_coverage(records):
+    """Показать, где группы проверены и как меняется расщепление поддержанных пар."""
+    fig, axes = plt.subplots(1, 5, figsize=(12, 3.2), sharey=True, layout="constrained")
+    for group, ax in enumerate(axes, start=1):
+        tested = [record for record in records if record.group == group]
+        supported = [record for record in tested if record.supported]
+        ax.scatter([record.field for record in tested], [record.temperature for record in tested],
+                   color=".79", s=5)
+        color = ax.scatter([record.field for record in supported],
+                           [record.temperature for record in supported],
+                           c=[np.diff(record.check.frequencies).item() for record in supported],
+                           vmin=1.4, vmax=15, cmap="viridis", s=10)
+        ax.set(title=fr"$B_{group}$", xticks=(3000, 4000, 5000), yscale="log",
+               yticks=(.02, .1, .5, 2, 10))
+        ax.set_yticklabels(("0,02", "0,1", "0,5", "2", "10"))
+        ax.grid(alpha=.15)
+    fig.supxlabel("Метка поля, Э")
+    fig.supylabel("Измеренная температура, К")
+    fig.colorbar(color, ax=axes, label="Расщепление, МГц", shrink=.85)
+    return fig
+
+
 # Столбцы наблюдений в setup_cold_tracks: B1, B2↓, B2↑, B3, B4, B5.
 HYPOTHESES = {
     "Центральный ряд, нижняя B2": {1: (0, 1), 3: (0, 2), 4: (0, 3), 5: (0, 4)},
